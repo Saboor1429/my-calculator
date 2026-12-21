@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Calculator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    font-family: Arial, sans-serif;
+}
+
+.calculator {
+    width: 330px;
+    padding: 20px;
+    background: #1e293b;
+    border-radius: 20px;
+    box-shadow: 0 15px 40px #0006;
+}
+
+h2 {
+    color: white;
+    text-align: center;
+}
+
+#display {
+    width: 100%;
+    height: 75px;
+    margin-bottom: 15px;
+    border: none;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: #111827;
+    font-size: 30px;
+    text-align: right;
+    padding: 12px;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+button {
+    height: 60px;
+    border: none;
+    border-radius: 10px;
+    font-size: 22px;
+    cursor: pointer;
+    background: #334155;
+    color: white;
+}
+
+button:hover {
+    background: #475569;
+}
+
+.operator {
+    background: #2563eb;
+}
+
+.clear {
+    background: #dc2626;
+}
+
+.equal {
+    background: #16a34a;
+    grid-column: span 2;
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+    <h2>My Calculator</h2>
+
+    <input id="display" value="0" readonly>
+
+    <div class="buttons">
+        <button class="clear" onclick="clearDisplay()">AC</button>
+        <button onclick="backspace()">DEL</button>
+        <button onclick="add('/')">÷</button>
+        <button class="operator" onclick="add('*')">×</button>
+
+        <button onclick="add('7')">7</button>
+        <button onclick="add('8')">8</button>
+        <button onclick="add('9')">9</button>
+        <button class="operator" onclick="add('-')">−</button>
+
+        <button onclick="add('4')">4</button>
+        <button onclick="add('5')">5</button>
+        <button onclick="add('6')">6</button>
+        <button class="operator" onclick="add('+')">+</button>
+
+        <button onclick="add('1')">1</button>
+        <button onclick="add('2')">2</button>
+        <button onclick="add('3')">3</button>
+        <button onclick="add('.')">.</button>
+
+        <button onclick="add('0')">0</button>
+        <button onclick="add('(')">(</button>
+        <button onclick="add(')')">)</button>
+        <button class="equal" onclick="calculate()">=</button>
+    </div>
+</div>
+
+<script>
+const display = document.getElementById("display");
+let expression = "";
+
+function update() {
+    display.value = expression || "0";
+}
+
+function add(value) {
+    expression += value;
+    update();
+}
+
+function clearDisplay() {
+    expression = "";
+    update();
+}
+
+function backspace() {
+    expression = expression.slice(0, -1);
+    update();
+}
+
+// Safe arithmetic parser (no eval)
+function calculateExpression(input) {
+    const tokens = input.match(
+        /(?:\d+\.?\d*|\.\d+)|[()+*/-]/g
+    );
+
+    if (!tokens || tokens.join("") !== input) {
+        throw new Error("Invalid expression");
+    }
+
+    let position = 0;
+
+    function factor() {
+        let token = tokens[position];
+
+        if (token === "+" || token === "-") {
+            position++;
+            const value = factor();
+            return token === "-" ? -value : value;
+        }
+
+        if (token === "(") {
+            position++;
+            const value = sum();
+            if (tokens[position] !== ")") throw new Error();
+            position++;
+            return value;
+        }
+
+        if (token === undefined || !/^(?:\d+\.?\d*|\.\d+)$/.test(token)) {
+            throw new Error();
+        }
+
+        position++;
+        return Number(token);
+    }
+
+    function product() {
+        let value = factor();
+
+        while (tokens[position] === "*" || tokens[position] === "/") {
+            const operator = tokens[position++];
+            const next = factor();
+
+            if (operator === "/" && next === 0) throw new Error();
+            value = operator === "*" ? value * next : value / next;
+        }
+
+        return value;
+    }
+
+    function sum() {
+        let value = product();
+
+        while (tokens[position] === "+" || tokens[position] === "-") {
+            const operator = tokens[position++];
+            const next = product();
+            value = operator === "+" ? value + next : value - next;
+        }
+
+        return value;
+    }
+
+    const result = sum();
+
+    if (position !== tokens.length || !Number.isFinite(result)) {
+        throw new Error();
+    }
+
+    return Number.parseFloat(result.toPrecision(12));
+}
+
+function calculate() {
+    try {
+        expression = String(calculateExpression(expression));
+        update();
+    } catch {
+        display.value = "Error";
+        expression = "";
+    }
+}
+</script>
+
+</body>
+</html>
